@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Apagar imagens de produtos</title>
+<style>
+  :root {
+    --texto: #1b1b1f; --fraco: #6b6b76; --linha: #dededf; --fundo: #f6f6f7;
+    --caixa: #fff; --perigo: #b3261e; --perigo-fundo: #fdeceb; --ok: #1b6b3a;
+    --aviso-fundo: #fff6e0; --aviso-linha: #e8c360;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 0 160px; background: var(--fundo); color: var(--texto);
+    font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  }
+  header { background: var(--caixa); border-bottom: 1px solid var(--linha); padding: 18px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; color: var(--fraco); font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .caixa {
+    background: var(--caixa); border: 1px solid var(--linha); border-radius: 10px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  h2 { font-size: 15px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--fraco); }
+  textarea {
+    width: 100%; min-height: 130px; font: 13px/1.5 Consolas, monospace; padding: 10px;
+    border: 1px solid var(--linha); border-radius: 6px; resize: vertical;
+  }
+  .ferramentas { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  select, button, input[type=file] { font: inherit; }
+  button {
+    border: 1px solid var(--linha); background: var(--caixa); border-radius: 6px;
+    padding: 8px 16px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #ececed; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.principal { background: var(--texto); color: #fff; border-color: var(--texto); }
+  button.principal:hover:not(:disabled) { background: #000; }
+  button.perigo { background: var(--perigo); color: #fff; border-color: var(--perigo); }
+  button.perigo:hover:not(:disabled) { background: #8e1e18; }
+  .produto { border: 1px solid var(--linha); border-radius: 10px; background: var(--caixa); margin-bottom: 12px; overflow: hidden; }
+  .produto > header { display: flex; gap: 10px; align-items: baseline; padding: 12px 16px; border-bottom: 1px solid var(--linha); }
+  .produto .ref { font: 600 14px Consolas, monospace; }
+  .produto .nome { flex: 1; color: var(--fraco); font-size: 13px; }
+  .produto .contagem { font-size: 12px; color: var(--fraco); white-space: nowrap; }
+  .sku { display: flex; gap: 12px; padding: 10px 16px; border-top: 1px solid #f0f0f1; align-items: flex-start; }
+  .sku:first-child { border-top: none; }
+  .sku .rotulo { width: 190px; flex-shrink: 0; font-size: 13px; }
+  .sku .rotulo small { display: block; color: var(--fraco); font: 11px Consolas, monospace; }
+  .fotos { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fotos figure { margin: 0; width: 64px; }
+  .fotos img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid var(--linha); background: #eee; display: block; }
+  .fotos figcaption { font-size: 10px; color: var(--fraco); text-align: center; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fotos .principal img { border-color: #3a7bd5; border-width: 2px; }
+  .desmarcado { opacity: .38; }
+  .problema { border-left: 4px solid var(--aviso-linha); background: var(--aviso-fundo); }
+  .problema .motivo { padding: 12px 16px; font-size: 13px; }
+  .painel {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--caixa);
+    border-top: 1px solid var(--linha); box-shadow: 0 -4px 16px rgba(0,0,0,.07); padding: 14px 24px;
+  }
+  .painel .dentro { max-width: 1100px; margin: 0 auto; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .placar { flex: 1; min-width: 260px; }
+  .placar strong { font-size: 19px; }
+  .placar small { display: block; color: var(--fraco); font-size: 12px; }
+  label.marca { display: flex; gap: 7px; align-items: center; font-size: 13px; cursor: pointer; }
+  .barra { height: 5px; background: var(--linha); border-radius: 3px; overflow: hidden; margin-top: 10px; }
+  .barra div { height: 100%; width: 0; background: var(--texto); transition: width .2s; }
+  .registro { font: 12px/1.6 Consolas, monospace; max-height: 190px; overflow: auto; background: #fbfbfc; border: 1px solid var(--linha); border-radius: 6px; padding: 10px; margin-top: 10px; }
+  .registro .ruim { color: var(--perigo); }
+  dialog { border: none; border-radius: 12px; padding: 26px; max-width: 520px; box-shadow: 0 12px 48px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h3 { margin: 0 0 10px; font-size: 18px; }
+  dialog .numero { background: var(--perigo-fundo); border: 1px solid #f3c5c1; border-radius: 8px; padding: 12px; margin: 14px 0; }
+  dialog input[type=text] { width: 100%; font: 15px Consolas, monospace; padding: 9px; border: 1px solid var(--linha); border-radius: 6px; text-transform: uppercase; }
+  .oculto { display: none; }
+  .fim { font-size: 14px; }
+  .fim b { font-size: 17px; }
+  code { background: #ececed; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Apagar imagens de produtos</h1>
+  <p>Rodando no seu computador. A simulacao nunca apaga nada &mdash; so depois de voce conferir e confirmar.</p>
+</header>
+
+<main>
+  <section class="caixa" id="passo1">
+    <h2>1. As referencias</h2>
+    <textarea id="refs" placeholder="Uma referencia por linha (ou separadas por virgula).&#10;&#10;REF-0001&#10;REF-0002"></textarea>
+    <div class="ferramentas">
+      <select id="arquivos"><option value="">carregar de entrada/…</option></select>
+      <input type="file" id="arquivoLocal" accept=".txt,.csv">
+      <span style="flex:1"></span>
+      <span id="quantas" style="color:var(--fraco);font-size:13px"></span>
+      <button class="principal" id="simular">Simular</button>
+    </div>
+    <div class="barra oculto" id="barraSim"><div></div></div>
+  </section>
+
+  <section id="resultado"></section>
+</main>
+
+<div class="painel oculto" id="painel">
+  <div class="dentro">
+    <div class="placar">
+      <strong id="placar">—</strong>
+      <small id="placarDetalhe"></small>
+    </div>
+    <label class="marca"><input type="checkbox" id="backup" checked> Baixar as imagens antes (backup)</label>
+    <button id="apagar" class="perigo">Apagar as imagens marcadas</button>
+  </div>
+  <div class="dentro oculto" id="andamento" style="margin-top:10px">
+    <div class="barra"><div id="barraApagar"></div></div>
+    <div class="registro" id="registro"></div>
+  </div>
+</div>
+
+<dialog id="confirma">
+  <h3>Confirmar a exclusao</h3>
+  <p>Isto nao tem desfazer. As imagens somem da loja <b id="loja">no ar</b> assim que voce confirmar.</p>
+  <div class="numero" id="resumoConfirma"></div>
+  <p style="font-size:13px;color:var(--fraco)">Para confirmar, digite <b>APAGAR</b> abaixo.</p>
+  <input type="text" id="palavra" autocomplete="off" placeholder="APAGAR">
+  <div class="ferramentas" style="justify-content:flex-end;margin-top:16px">
+    <button id="cancela">Cancelar</button>
+    <button class="perigo" id="confirmaOk" disabled>Apagar agora</button>
+  </div>
+</dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let dados = null;       // { simulacao, produtos }
+let desmarcados = new Set();   // ids de SKU que voce tirou
+let desmarcadosRef = new Set();
+
+// --- numero por extenso, feminino ("duas mil e cem imagens") ------------
+const U = ["", "uma", "duas", "tres", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+const D10 = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+const D = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+const C = ["", "cento", "duzentas", "trezentas", "quatrocentas", "quinhentas", "seiscentas", "setecentas", "oitocentas", "novecentas"];
+
+function ate999(n) {
+  if (n === 100) return "cem";
+  const c = Math.floor(n / 100), r = n % 100;
+  const p = [];
+  if (c) p.push(C[c]);
+  if (r >= 10 && r < 20) p.push(D10[r - 10]);
+  else {
+    const d = Math.floor(r / 10), u = r % 10;
+    if (d) p.push(D[d]);
+    if (u) p.push(U[u]);
+  }
+  return p.join(" e ");
+}
+
+function porExtenso(n) {
+  if (n === 0) return "nenhuma";
+  if (n < 1000) return ate999(n);
+  const mil = Math.floor(n / 1000), r = n % 1000;
+  const cabeca = mil === 1 ? "mil" : ate999(mil) + " mil";
+  if (!r) return cabeca;
+  // "duas mil e cem", mas "duas mil cento e vinte": o "e" so entra quando o
+  // resto e redondo ou menor que cem.
+  return cabeca + (r < 100 || r % 100 === 0 ? " e " : " ") + ate999(r);
+}
+
+// --- entrada ------------------------------------------------------------
+function lerefs() {
+  return $("#refs").value.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
+}
+$("#refs").addEventListener("input", () => {
+  const n = new Set(lerefs()).size;
+  $("#quantas").textContent = n ? `${n} referencia${n > 1 ? "s" : ""}` : "";
+});
+
+fetch("/api/entrada").then((r) => r.json()).then(({ arquivos, conta }) => {
+  for (const a of arquivos) $("#arquivos").insertAdjacentHTML("beforeend", `<option>${a}</option>`);
+  if (conta) $("#loja").textContent = conta;
+});
+$("#arquivos").addEventListener("change", async (e) => {
+  if (!e.target.value) return;
+  const t = await (await fetch("/api/entrada/ler?arquivo=" + encodeURIComponent(e.target.value))).text();
+  juntar(t);
+});
+$("#arquivoLocal").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => juntar(String(fr.result));
+  fr.readAsText(f, "utf-8");
+});
+function juntar(texto) {
+  // CSV com varias colunas: fica a primeira de cada linha.
+  const refs = texto.split(/\r?\n/).map((l) => l.split(/[;,\t]/)[0].trim()).filter(Boolean);
+  const atuais = lerefs();
+  const todas = [...new Set([...atuais, ...refs])];
+  $("#refs").value = todas.join("\n");
+  $("#refs").dispatchEvent(new Event("input"));
+}
+
+// --- fluxo NDJSON -------------------------------------------------------
+async function corre(url, corpo, aoEvento) {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(corpo),
+  });
+  if (!r.ok && r.headers.get("content-type")?.includes("json")) {
+    aoEvento({ tipo: "fim", erroGeral: (await r.json()).erro });
+    return;
+  }
+  const leitor = r.body.getReader();
+  const dec = new TextDecoder();
+  let resto = "";
+  for (;;) {
+    const { value, done } = await leitor.read();
+    if (done) break;
+    resto += dec.decode(value, { stream: true });
+    const linhas = resto.split("\n");
+    resto = linhas.pop();
+    for (const l of linhas) if (l.trim()) aoEvento(JSON.parse(l));
+  }
+}
+
+// --- simular ------------------------------------------------------------
+$("#simular").addEventListener("click", async () => {
+  const refs = lerefs();
+  if (!refs.length) return alert("Ponha pelo menos uma referencia.");
+  $("#simular").disabled = true;
+  $("#barraSim").classList.remove("oculto");
+  $("#resultado").innerHTML = "";
+  $("#painel").classList.add("oculto");
+  desmarcados = new Set(); desmarcadosRef = new Set();
+
+  await corre("/api/simular", { refs }, (e) => {
+    if (e.tipo === "andou") {
+      $("#barraSim > div").style.width = (e.feitas / e.total * 100) + "%";
+      $("#quantas").textContent = `lendo ${e.feitas} de ${e.total}…`;
+    }
+    if (e.tipo === "fim") {
+      dados = e;
+      desenha();
+    }
+  });
+
+  $("#simular").disabled = false;
+  $("#barraSim").classList.add("oculto");
+  $("#refs").dispatchEvent(new Event("input"));
+});
+
+function desenha() {
+  const html = dados.produtos.map((p) => {
+    if (p.estado !== "ok") {
+      return `<article class="produto problema">
+        <header><span class="ref">${p.ref}</span><span class="nome">${p.produto || ""}</span></header>
+        <div class="motivo"><b>${rotuloEstado(p.estado)}</b> &mdash; ${p.motivo || ""}</div>
+      </article>`;
+    }
+    const imgs = p.skus.reduce((a, s) => a + s.imagens.length, 0);
+    return `<article class="produto" data-ref="${p.ref}">
+      <header>
+        <label class="marca"><input type="checkbox" class="cxRef" data-ref="${p.ref}" checked></label>
+        <span class="ref">${p.ref}</span>
+        <span class="nome">${p.produto}</span>
+        <span class="contagem">${p.skus.length} SKU${p.skus.length > 1 ? "s" : ""} &middot; ${imgs} imagem${imgs === 1 ? "" : "ns"}</span>
+      </header>
+      ${p.skus.map((s) => `
+        <div class="sku" data-sku="${s.id}">
+          <label class="marca rotulo">
+            <input type="checkbox" class="cxSku" data-sku="${s.id}" data-ref="${p.ref}" checked
+                   ${s.imagens.length ? "" : "disabled"}>
+            <span>${s.nome}<small>${s.refId || "sku " + s.id}</small></span>
+          </label>
+          <div class="fotos">
+            ${s.erro ? `<span style="color:var(--perigo);font-size:12px">${s.erro}</span>`
+              : s.imagens.length ? s.imagens.map((i) => `
+                <figure class="${i.principal ? "principal" : ""}">
+                  <img loading="lazy" src="${i.miniatura}" alt="${i.nome}">
+                  <figcaption>${i.principal ? "principal" : (i.nome || "")}</figcaption>
+                </figure>`).join("")
+              : `<span style="color:var(--fraco);font-size:12px">sem imagem &mdash; nada a apagar</span>`}
+          </div>
+        </div>`).join("")}
+    </article>`;
+  }).join("");
+
+  $("#resultado").innerHTML = html;
+  $("#painel").classList.remove("oculto");
+  $("#andamento").classList.add("oculto");
+
+  pinta(); placar();
+}
+
+// Ouvinte unico, preso ao container que nunca e trocado. Dentro de desenha()
+// ele se acumularia a cada simulacao e um clique passaria a contar varias vezes.
+$("#resultado").addEventListener("change", (ev) => {
+  const alvo = ev.target;
+  if (alvo.classList.contains("cxRef")) {
+    const ref = alvo.dataset.ref;
+    if (alvo.checked) desmarcadosRef.delete(ref); else desmarcadosRef.add(ref);
+    for (const cx of $("#resultado").querySelectorAll(`.cxSku[data-ref="${CSS.escape(ref)}"]`)) {
+      if (cx.disabled) continue;
+      cx.checked = alvo.checked;
+      if (alvo.checked) desmarcados.delete(Number(cx.dataset.sku)); else desmarcados.add(Number(cx.dataset.sku));
+    }
+  }
+  if (alvo.classList.contains("cxSku")) {
+    const id = Number(alvo.dataset.sku);
+    if (alvo.checked) desmarcados.delete(id); else desmarcados.add(id);
+  }
+  pinta(); placar();
+});
+
+const rotuloEstado = (e) => ({
+  "nao-encontrada": "Referencia nao encontrada",
+  "sem-sku": "Produto sem SKU",
+  "erro": "Erro ao consultar",
+}[e] || e);
+
+function pinta() {
+  for (const el of $("#resultado").querySelectorAll(".sku")) {
+    el.classList.toggle("desmarcado", desmarcados.has(Number(el.dataset.sku)));
+  }
+  for (const el of $("#resultado").querySelectorAll(".produto[data-ref]")) {
+    el.classList.toggle("desmarcado", desmarcadosRef.has(el.dataset.ref));
+  }
+}
+
+function selecao() {
+  const skus = [];
+  let imagens = 0;
+  const refs = new Set();
+  for (const p of dados.produtos) {
+    if (p.estado !== "ok") continue;
+    for (const s of p.skus) {
+      if (!s.imagens.length || desmarcados.has(s.id)) continue;
+      skus.push(s.id); imagens += s.imagens.length; refs.add(p.ref);
+    }
+  }
+  return { skus, imagens, refs: refs.size };
+}
+
+function placar() {
+  const { skus, imagens, refs } = selecao();
+  $("#placar").textContent = imagens
+    ? `${imagens} imagem${imagens === 1 ? "" : "ns"} serao apagadas`
+    : "Nada marcado";
+  $("#placarDetalhe").textContent = imagens
+    ? `em ${skus.length} SKU${skus.length > 1 ? "s" : ""}, de ${refs} referencia${refs > 1 ? "s" : ""}`
+    : "marque ao menos um SKU com imagem";
+  $("#apagar").disabled = !imagens;
+}
+
+// --- apagar -------------------------------------------------------------
+$("#apagar").addEventListener("click", () => {
+  const { skus, imagens, refs } = selecao();
+  $("#resumoConfirma").innerHTML =
+    `<b>${imagens} imagem${imagens === 1 ? "" : "ns"}</b> &mdash; <i>${porExtenso(imagens)}</i><br>` +
+    `<small>em ${skus.length} SKU${skus.length > 1 ? "s" : ""}, de ${refs} referencia${refs > 1 ? "s" : ""}. ` +
+    (($("#backup").checked) ? "Com backup: as imagens sao baixadas antes." : "<b>SEM backup.</b> Nao havera copia.") +
+    `</small>`;
+  $("#palavra").value = "";
+  $("#confirmaOk").disabled = true;
+  $("#confirma").showModal();
+  $("#palavra").focus();
+});
+$("#palavra").addEventListener("input", (e) => {
+  $("#confirmaOk").disabled = e.target.value.trim().toUpperCase() !== "APAGAR";
+});
+$("#cancela").addEventListener("click", () => $("#confirma").close());
+
+$("#confirmaOk").addEventListener("click", async () => {
+  $("#confirma").close();
+  const { skus } = selecao();
+  $("#apagar").disabled = true;
+  $("#simular").disabled = true;
+  $("#andamento").classList.remove("oculto");
+  $("#registro").innerHTML = "";
+  let feitas = 0;
+  const total = skus.length;
+
+  await corre("/api/apagar", { simulacao: dados.simulacao, skus, backup: $("#backup").checked }, (e) => {
+    if (e.tipo === "aviso") anota(e.texto);
+    if (e.tipo === "sku") {
+      feitas++;
+      $("#barraApagar").style.width = (feitas / total * 100) + "%";
+      anota(e.texto, !e.ok);
+    }
+    if (e.tipo === "fim") termina(e);
+  });
+});
+
+function anota(texto, ruim) {
+  const l = document.createElement("div");
+  if (ruim) l.className = "ruim";
+  l.textContent = texto;
+  $("#registro").appendChild(l);
+  $("#registro").scrollTop = $("#registro").scrollHeight;
+}
+
+function termina(e) {
+  $("#simular").disabled = false;
+  if (e.erroGeral) {
+    anota("PAROU: " + e.erroGeral, true);
+    $("#placar").textContent = "Parou";
+    $("#placarDetalhe").textContent = e.erroGeral.split("\n")[0];
+    return;
+  }
+  $("#placar").textContent = `${e.imagens} imagens apagadas`;
+  $("#placarDetalhe").innerHTML =
+    `${e.apagados} SKUs` + (e.erros ? ` &middot; <b style="color:var(--perigo)">${e.erros} com problema</b>` : "") +
+    ` &middot; relatorio em saida/apaga-imagens/`;
+  anota("---");
+  if (e.parou) anota("PAROU NO MEIO: " + e.parou.split("\n")[0], true);
+  if (e.backup) anota("backup: " + e.backup);
+  anota("relatorio: " + e.relatorio);
+  // A simulacao foi gasta no servidor: obriga a conferir de novo antes de
+  // qualquer segunda rodada.
+  $("#apagar").disabled = true;
+  dados = null;
+}
+</script>
+</body>
+</html>

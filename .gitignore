@@ -1,0 +1,15 @@
+# credenciais
+.env
+.env.*
+!.env.example
+
+# tudo que os scripts geram (catalogo, planilhas, backups de imagens)
+saida/
+entrada/
+*.csv
+*.xlsx
+*.xls
+
+node_modules/
+.DS_Store
+Thumbs.db

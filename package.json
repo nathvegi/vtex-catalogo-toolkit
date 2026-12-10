@@ -1,0 +1,17 @@
+{
+  "name": "vtex-catalogo-toolkit",
+  "version": "1.0.0",
+  "description": "Ferramentas de catálogo para lojas VTEX: exportar produtos e SKUs, estoque de uma lista de referências e apagar imagens em massa com backup.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "keywords": ["vtex", "catalogo", "sku", "estoque", "imagens", "ecommerce"],
+  "scripts": {
+    "catalogo": "node src/exporta-catalogo.mjs",
+    "estoque": "node src/estoque-de.mjs",
+    "apagar-imagens": "node src/apaga-imagens.mjs"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}
